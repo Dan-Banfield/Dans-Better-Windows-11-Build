@@ -1,16 +1,51 @@
 <h1 align="center">Dan’s Better Windows 11 Build</h1>
 <p align="center">Repeatable Windows 11 Home installs from a Ventoy USB drive</p>
 
-## Why I use this setup
+## What this build does
 
-Every time I reinstall Windows, I end up changing the same settings. I want file extensions visible, the taskbar aligned left and the classic right-click menu back. This [answer file](autounattend.xml) applies those preferences during a clean install.
-
-I keep Microsoft's ISO unchanged. Ventoy pairs it with the XML at boot, so I can replace the ISO without rebuilding the installer. I still choose the disk, name the PC and create a local account.
+I use this [answer file](autounattend.xml) to set up Windows 11 Home x64 from an unchanged Microsoft ISO. You choose the language, target disk, PC name and local account. Setup handles partitioning, removes unwanted Windows components and applies my desktop preferences.
 
 > [!CAUTION]
 > **Windows Setup wipes the entire disk you select**, including other operating systems and recovery partitions. Back up your data and disconnect drives you want to keep. Installing Ventoy also erases the USB drive.
 >
-> This configuration disables Microsoft Defender Antivirus, SmartScreen, Smart App Control and automatic Windows updates. It also downloads and runs [PS-SFTA](https://github.com/DanysysTeam/PS-SFTA) from a moving branch at first sign-in. Review the XML before booting. To keep Windows protections, change the settings in the [answer file generator](https://schneegans.de/windows/unattend-generator/) using the configuration link near the top of the XML and review the regenerated file.
+> This configuration disables Microsoft Defender Antivirus, SmartScreen, and Smart App Control. It keeps Windows Update paused. It also downloads and runs [PS-SFTA](https://github.com/DanysysTeam/PS-SFTA) from a moving branch at first sign-in. Review the XML before booting. To keep Windows protections, change the settings in the [answer file generator](https://schneegans.de/windows/unattend-generator/) using the configuration link near the top of the XML and review the regenerated file.
+
+### Apps installed at first sign-in
+
+WinGet needs internet access and accepts package and source agreements automatically. These are the installation targets. Downloads can fail, so check the Start menu after signing in.
+
+| App | What the build does |
+| --- | --- |
+| Helium | Installs the browser for the current user, then tries to make it the default for HTTP, HTTPS, `.htm` and `.html`. |
+| WordCraft | Installs a word processor for all users. |
+| GridCraft | Installs a spreadsheet editor for all users. |
+| DeckCraft | Installs a presentation editor for all users. |
+| PdfCraft | Installs a PDF app for all users. |
+
+The ArtCraft installer requires Windows 11 24H2 or later. The scripts leave document and PDF file associations alone. **Edge removal depends on finding Helium**, even if setting it as the default browser failed.
+
+### What gets removed
+
+Setup targets the following apps and optional components when present. The exact list depends on the Windows image.
+
+| Category | Removal targets |
+| --- | --- |
+| Microsoft apps and services | Copilot, Cortana, Bing Search, News, Weather, Maps, Microsoft 365 hub, Family, Wallet and Dev Home |
+| Communication and planning | Both Teams packages, Skype, Phone Link, People, OneSync, To Do, Sticky Notes and Power Automate Desktop |
+| Media and creative tools | Clipchamp, Paint 3D, 3D Viewer, Mixed Reality Portal and legacy Windows Media Player |
+| Games | Solitaire Collection, Xbox app, Game Bar, Xbox overlays, identity provider, speech overlay and Edge Game Assist |
+| Help and utilities | Get Help, Get Started, Feedback Hub, Quick Assist, Steps Recorder, WordPad, Internet Explorer and OpenSSH Client |
+| Language and sign-in | Handwriting, speech recognition, text-to-speech and Windows Hello face components |
+
+Setup also removes OneDrive setup files and its startup entry, and targets Recall and the Remote Desktop Connection client for removal. If you rely on face sign-in, accessibility tools or SSH, review those choices before installing.
+
+### What gets disabled or changed
+
+- **Security and updates.** Windows Security notifications and the tray icon are hidden. The `PauseWindowsUpdate` task renews a seven-day pause at boot and daily, so manually resuming updates may only work temporarily. The build also adjusts active hours to reduce automatic restarts.
+- **Accounts and scripts.** Local passwords never expire. PowerShell uses the machine-wide `RemoteSigned` policy. Setup disables the User Choice Protection Driver (UCPD) and its scheduled task to allow changes to default app associations.
+- **Start and taskbar.** Starts with empty pins and a left-aligned taskbar. Hides Search and Task View, disables Widgets and Bing web results, and adds **End task** to the taskbar context menu.
+- **Desktop and File Explorer.** Uses dark mode with a blue accent and no transparency. Shows file extensions, restores the classic right-click menu, enables long paths and turns off mouse pointer acceleration.
+- **Suggestions and reminders.** Suppresses suggested apps, Start recommendations, account prompts, sync notifications and backup reminders.
 
 ## Install with Ventoy
 
@@ -41,6 +76,6 @@ Open the large Ventoy data partition. Leave the small VTOYEFI partition alone.
 
 [Ventoy's Auto Install plugin](https://www.ventoy.net/en/plugin_autoinstall.html) uses the exact paths in [ventoy.json](ventoy.json). If the template menu never appears, check both paths against the diagram and confirm that the JSON is on the large partition.
 
-[autounattend.xml](autounattend.xml) contains the DiskPart commands, Windows settings and first-login PowerShell scripts. WinGet attempts to install WordCraft, GridCraft, DeckCraft, PdfCraft and Helium, automatically accepting package and source agreements. Search for `Invoke-WebRequest` to inspect the external script download.
+[autounattend.xml](autounattend.xml) contains the DiskPart commands, Windows settings and first-login PowerShell scripts. Search for `RemovePackage.ps1`, `RemoveCapability.ps1` and `RemoveFeature.ps1` to review the removal lists. Search for `Invoke-WebRequest` to inspect the external script download.
 
 The answer file was created with [Christoph Schneegans' Windows Unattend Generator](https://schneegans.de/windows/unattend-generator/).
