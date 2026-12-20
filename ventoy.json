@@ -1,0 +1,8 @@
+{
+  "auto_install": [
+    {
+      "image": "/ISO/Windows11.iso",
+      "template": "/ventoy/autounattend.xml"
+    }
+  ]
+}
